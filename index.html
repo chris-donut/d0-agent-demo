@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>D0 × Donut Agent Creation Demo v3</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#0a0a0f; color:#e0e0e0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; height:100vh; display:flex; flex-direction:column; }
+.header { padding:14px 24px; border-bottom:1px solid #1a1a2e; display:flex; align-items:center; gap:12px; }
+.header h1 { font-size:16px; font-weight:600; }
+.header .badge { background:#7c3aed; color:#fff; font-size:10px; padding:2px 8px; border-radius:10px; }
+.header .arch { margin-left:auto; font-size:11px; color:#555; }
+.chat { flex:1; overflow-y:auto; padding:20px 24px; display:flex; flex-direction:column; gap:14px; }
+.msg { max-width:560px; animation:fadeIn .3s ease; }
+.msg.user { align-self:flex-end; }
+.msg.bot { align-self:flex-start; }
+.msg .bubble { padding:12px 16px; border-radius:16px; font-size:13.5px; line-height:1.6; white-space:pre-wrap; }
+.msg.user .bubble { background:#7c3aed; color:#fff; border-bottom-right-radius:4px; }
+.msg.bot .bubble { background:#1a1a2e; border-bottom-left-radius:4px; }
+.msg .sender { font-size:11px; color:#555; margin-bottom:3px; }
+.msg.user .sender { text-align:right; }
+
+/* Shared card */
+.card { background:#12121f; border:1px solid #2a2a4a; border-radius:14px; overflow:hidden; max-width:520px; }
+.card-hdr { padding:14px 16px; display:flex; align-items:center; gap:10px; border-bottom:1px solid #1a1a2e; }
+.card-hdr .ico { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0; }
+.card-hdr .t { font-size:14px; font-weight:600; }
+.card-hdr .s { font-size:11px; }
+.card-body { padding:14px 16px; }
+.card-acts { padding:10px 14px; border-top:1px solid #1a1a2e; display:flex; gap:6px; flex-wrap:wrap; }
+.card-acts button { padding:9px 14px; border:none; border-radius:9px; font-size:12.5px; font-weight:600; cursor:pointer; transition:all .12s; }
+.bc { background:#22c55e; color:#fff; } .bc:hover { background:#16a34a; }
+.bt { background:#f59e0b; color:#000; } .bt:hover { background:#d97706; }
+.be { background:#1a1a2e; color:#a855f7; border:1px solid #2a2a4a !important; } .be:hover { background:#2a2a4a; }
+.bx { background:#1a1a2e; color:#ef4444; border:1px solid #2a2a4a !important; } .bx:hover { background:#2a2a4a; }
+.bp { background:#7c3aed; color:#fff; } .bp:hover { background:#6d28d9; }
+.bs { background:#1a1a2e; color:#a0a0b0; border:1px solid #2a2a4a !important; } .bs:hover { background:#2a2a4a; color:#e0e0e0; }
+
+/* Mode select */
+.mode-row { display:flex; gap:10px; }
+.mode-opt { flex:1; background:#0f0f1a; border:1px solid #2a2a4a; border-radius:12px; padding:14px; cursor:pointer; transition:all .12s; }
+.mode-opt:hover { border-color:#7c3aed; background:#151528; }
+.mode-opt.sel { border-color:#7c3aed; background:#1a1535; }
+.mode-opt .mi { font-size:26px; margin-bottom:6px; }
+.mode-opt .mt { font-size:13px; font-weight:600; margin-bottom:3px; }
+.mode-opt .md { font-size:11.5px; color:#888; line-height:1.5; }
+.mode-opt .tags { margin-top:6px; display:flex; gap:4px; flex-wrap:wrap; }
+.tag { font-size:10px; padding:2px 6px; border-radius:4px; }
+.tag-g { background:#22c55e22; color:#22c55e; }
+.tag-y { background:#f59e0b22; color:#f59e0b; }
+.tag-r { background:#ef444422; color:#ef4444; }
+table.cmp { width:100%; border-collapse:collapse; font-size:11.5px; margin-top:10px; }
+table.cmp th,table.cmp td { padding:5px 7px; text-align:left; border-bottom:1px solid #1a1a2e; }
+table.cmp th { color:#777; font-weight:500; }
+table.cmp td:first-child { color:#777; }
+
+/* Config grid */
+.cfg { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+.cfg .l { font-size:10.5px; color:#666; text-transform:uppercase; letter-spacing:.4px; }
+.cfg .v { font-size:13.5px; font-weight:500; margin-top:1px; }
+.coin { background:#1e293b; padding:2px 6px; border-radius:4px; font-size:11.5px; margin-right:3px; }
+
+/* Risk */
+.risk { margin-top:12px; padding-top:12px; border-top:1px solid #1a1a2e; }
+.risk .rt { font-size:11.5px; font-weight:600; color:#f59e0b; margin-bottom:6px; display:flex; align-items:center; gap:5px; }
+.rgrid { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.ri { font-size:11.5px; }
+.ri .rl { color:#777; }
+.ri .rv { color:#e0e0e0; font-weight:500; }
+
+/* Banners */
+.warn { margin-top:10px; padding:9px 11px; background:#f59e0b11; border:1px solid #f59e0b33; border-radius:9px; font-size:11.5px; color:#f59e0b; line-height:1.5; }
+.ok { margin-top:10px; padding:9px 11px; background:#22c55e11; border:1px solid #22c55e33; border-radius:9px; font-size:11.5px; color:#22c55e; line-height:1.5; }
+
+/* API trace */
+.api-trace { margin-top:10px; padding:10px 12px; background:#0a0a12; border:1px solid #1a1a2e; border-radius:8px; font-size:11px; font-family:'SF Mono',Menlo,monospace; color:#888; line-height:1.5; overflow-x:auto; white-space:pre; }
+.api-trace .method { color:#22c55e; font-weight:600; }
+.api-trace .url { color:#a855f7; }
+.api-trace .arrow { color:#555; }
+
+/* Success / Test cards */
+.result-card { background:#12121f; border-radius:14px; padding:22px; max-width:520px; text-align:center; }
+.result-card .big { font-size:44px; margin-bottom:6px; }
+.result-card h3 { font-size:15px; margin-bottom:3px; }
+.result-card p { color:#888; font-size:12.5px; margin-top:3px; }
+.result-card .id { font-family:monospace; color:#a855f7; }
+.result-card .link { display:inline-block; margin-top:12px; padding:8px 18px; background:#7c3aed; color:#fff; border-radius:8px; font-size:12.5px; font-weight:500; cursor:pointer; text-decoration:none; }
+.success-border { border:1px solid #22c55e33; }
+.test-border { border:1px solid #f59e0b33; }
+
+/* Report */
+.rpt { background:#12121f; border:1px solid #2a2a4a; border-radius:14px; overflow:hidden; max-width:520px; }
+.rpt-hdr { padding:12px 14px; border-bottom:1px solid #1a1a2e; display:flex; align-items:center; gap:8px; }
+.rpt-body { padding:14px; }
+.rpt-grid { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; }
+.rpt-s .sl { font-size:10px; color:#777; text-transform:uppercase; }
+.rpt-s .sv { font-size:15px; font-weight:600; margin-top:1px; }
+.green { color:#22c55e; } .red { color:#ef4444; } .yellow { color:#f59e0b; }
+
+/* Decision log */
+.dec { background:#0f0f1a; border:1px solid #2a2a4a; border-radius:9px; padding:10px; margin-top:7px; font-size:11.5px; }
+.dec .dh { display:flex; justify-content:space-between; margin-bottom:4px; }
+.dec .da { font-weight:600; }
+.dec .da.long { color:#22c55e; } .dec .da.short { color:#ef4444; }
+.dec .dt { color:#555; }
+.dec .dr { color:#999; line-height:1.5; margin-top:4px; padding:7px; background:#0a0a12; border-radius:5px; }
+.dec .dm { color:#555; margin-top:5px; display:flex; gap:10px; }
+
+/* Balance check */
+.bal { display:flex; align-items:center; gap:8px; padding:10px 12px; background:#0f0f1a; border:1px solid #2a2a4a; border-radius:9px; margin-bottom:10px; font-size:12px; }
+.bal .bl { color:#888; } .bal .bv { font-weight:600; }
+
+/* Input */
+.input-area { padding:14px 24px; border-top:1px solid #1a1a2e; display:flex; gap:10px; }
+.input-area input { flex:1; background:#1a1a2e; border:1px solid #2a2a4a; border-radius:11px; padding:11px 14px; color:#e0e0e0; font-size:13.5px; outline:none; }
+.input-area input:focus { border-color:#7c3aed; }
+.input-area button { background:#7c3aed; color:#fff; border:none; border-radius:11px; padding:11px 18px; font-size:13.5px; cursor:pointer; }
+.input-area button:hover { background:#6d28d9; }
+
+.typing { display:flex; gap:4px; padding:8px 16px; }
+.typing span { width:5px; height:5px; background:#555; border-radius:50%; animation:bounce .6s infinite; }
+.typing span:nth-child(2) { animation-delay:.1s; }
+.typing span:nth-child(3) { animation-delay:.2s; }
+
+.presets { display:flex; gap:7px; flex-wrap:wrap; padding:7px 0; }
+.presets button { background:#1a1a2e; border:1px solid #2a2a4a; color:#a0a0b0; padding:5px 12px; border-radius:18px; font-size:11.5px; cursor:pointer; transition:all .12s; }
+.presets button:hover { border-color:#7c3aed; color:#e0e0e0; }
+
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+@keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="width:26px;height:26px;background:linear-gradient(135deg,#7c3aed,#ec4899);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;">🍩</div>
+  <h1>D0</h1>
+  <span class="badge">Agent Creation v3</span>
+  <span class="arch">D0 → Agents Backend → Frontend Dashboard</span>
+</div>
+
+<div class="chat" id="chat">
+  <div class="msg bot">
+    <div class="sender">D0</div>
+    <div class="bubble">Hey! I can help you create a trading agent. Describe what you want, or pick a quick start:
+<div class="presets" style="margin-top:8px;">
+<button onclick="sendPreset('帮我建一个 BTC ETH 多空 agent，稳健一点')">🧠 稳健 AI 多空</button>
+<button onclick="sendPreset('I want an aggressive SOL agent, long only, 10x')">🔥 Aggressive SOL</button>
+<button onclick="sendPreset('做一个 BTC 网格交易，90K-100K，每格 500')">📐 BTC Grid</button>
+<button onclick="sendPreset('帮我赚钱')">💰 Surprise me</button>
+</div></div>
+  </div>
+</div>
+
+<div class="input-area">
+  <input type="text" id="input" placeholder="Describe your trading agent..." onkeydown="if(event.key==='Enter')send()" />
+  <button onclick="send()">Send</button>
+</div>
+
+<script>
+const chat=document.getElementById('chat'), inp=document.getElementById('input');
+let state='idle', currentMode=null, currentIntent=null;
+
+// Simulated HL balance
+const hlBalance = 1691.29;
+
+// ─── Helpers ───
+function addMsg(who,txt,html=false){const d=document.createElement('div');d.className=`msg ${who}`;d.innerHTML=`<div class="sender">${who==='user'?'You':'D0'}</div><div class="bubble">${html?txt:esc(txt)}</div>`;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
+function addCard(h){const d=document.createElement('div');d.className='msg bot';d.innerHTML=`<div class="sender">D0</div>${h}`;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
+function showTyping(){const d=document.createElement('div');d.className='msg bot';d.id='typing';d.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
+function hideTyping(){const e=document.getElementById('typing');if(e)e.remove();}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ─── Mode Detection ───
+function detectMode(t){
+  t=t.toLowerCase();
+  const rule=['网格','grid','dca','定投','条件单','马丁','martingale','trailing'];
+  const ai=['ai','自主','autonomous','帮我做','帮我交易','多空','稳健','激进','aggressive','conservative','sharpe'];
+  const isR=rule.some(k=>t.includes(k)), isA=ai.some(k=>t.includes(k));
+  if(isR&&!isA)return'rule'; if(isA&&!isR)return'ai'; return null;
+}
+
+// ─── Intent Parsing ───
+function parseAI(t){
+  t=t.toLowerCase();
+  const i={agent_type:'ai',core_objective:'max_sharpe',allowed_side:'both',leverage:3,leverage_limit:3,scan_interval_minutes:15,primary_timeframe:'15m',context_timeframe:'4h',max_positions:2,min_position_size:20,max_position_size_pct:15,trading_pairs:[],ai_model_id:1,ai_model_name:'DeepSeek v3.2-exp',creation_mode:'vibe',risk:{max_drawdown_pct:15,max_loss_per_trade_pct:3,max_trades_per_day:10,cooldown_after_loss_min:30}};
+  if(t.includes('激进')||t.includes('aggressive')||t.includes('max return')){i.core_objective='max_return';i.leverage=10;i.leverage_limit=10;i.max_position_size_pct=30;i.risk.max_drawdown_pct=25;i.risk.max_loss_per_trade_pct=5;}
+  else if(t.includes('低波')||t.includes('low vol')||t.includes('min variance')){i.core_objective='min_variance';i.leverage=2;i.leverage_limit=2;i.risk.max_drawdown_pct=10;}
+  if(t.includes('只做多')||t.includes('long only'))i.allowed_side='long_only';
+  if(t.includes('只做空')||t.includes('short only'))i.allowed_side='short_only';
+  const lm=t.match(/(\d+)\s*[x倍]/);if(lm){const l=parseInt(lm[1]);if(l>=1&&l<=125){i.leverage=l;i.leverage_limit=l;}}
+  ['BTC','ETH','SOL','BNB','DOGE','XRP','LINK','ADA','AVAX','ARB','SUI'].forEach(c=>{if(t.includes(c.toLowerCase()))i.trading_pairs.push(c+'USDT');});
+  if(!i.trading_pairs.length)i.trading_pairs=['BTCUSDT','ETHUSDT'];
+  return i;
+}
+function parseRule(t){
+  t=t.toLowerCase();
+  const i={agent_type:'rule',strategy:'grid',asset:'BTC',trading_pairs:['BTCUSDT'],range_low:90000,range_high:100000,grid_size:500,per_grid:100,total_cap:2000,direction:'both',risk:{stop_loss:88000}};
+  ['BTC','ETH','SOL','BNB'].forEach(c=>{if(t.includes(c.toLowerCase())){i.asset=c;i.trading_pairs=[c+'USDT'];}});
+  if(t.includes('dca')||t.includes('定投'))i.strategy='dca';
+  if(t.includes('马丁')||t.includes('martingale'))i.strategy='martingale';
+  const rm=t.match(/(\d+)\s*[kK]?\s*[-–到]\s*(\d+)\s*[kK]?/);
+  if(rm){let lo=parseInt(rm[1]),hi=parseInt(rm[2]);if(lo<1000)lo*=1000;if(hi<1000)hi*=1000;i.range_low=lo;i.range_high=hi;i.risk.stop_loss=lo-(hi-lo)*.2;}
+  const gm=t.match(/每格\s*\$?(\d+)|grid.*?(\d+)/);if(gm)i.grid_size=parseInt(gm[1]||gm[2]);
+  const grids=Math.floor((i.range_high-i.range_low)/i.grid_size);
+  i.per_grid=Math.round(i.total_cap/grids);
+  return i;
+}
+
+// ─── Labels ───
+const sideL={both:'Long & Short',long_only:'Long Only',short_only:'Short Only'};
+const objL={max_sharpe:'Maximize Sharpe Ratio',max_return:'Maximize Return',min_variance:'Min Variance / Low Vol'};
+const stratL={grid:'Grid Trading',dca:'DCA',martingale:'Martingale'};
+
+// ─── Card Renderers ───
+function renderMode(){
+  return `<div class="card"><div class="card-hdr"><div class="ico" style="background:linear-gradient(135deg,#7c3aed,#a855f7);">⚡</div><div><div class="t">Choose Agent Type</div><div class="s" style="color:#888;">What kind of automation?</div></div></div>
+  <div class="card-body"><div class="mode-row">
+    <div class="mode-opt" onclick="selMode('rule')"><div class="mi">📐</div><div class="mt">Rule Agent</div><div class="md">Fixed rules, mechanical execution. No AI judgment.</div><div class="tags"><span class="tag tag-g">✅ 100% predictable</span><span class="tag tag-y">❌ No adaptability</span></div><div style="font-size:10.5px;color:#555;margin-top:5px;">Grid · DCA · Conditional · Martingale</div></div>
+    <div class="mode-opt" onclick="selMode('ai')"><div class="mi">🧠</div><div class="mt">AI Agent</div><div class="md">AI reads market data and decides trades based on your prompt.</div><div class="tags"><span class="tag tag-g">✅ Adapts to market</span><span class="tag tag-r">⚠️ Not fully predictable</span></div><div style="font-size:10.5px;color:#555;margin-top:5px;">Directional · Mean Reversion · Multi-Signal</div></div>
+  </div>
+  <table class="cmp"><tr><th></th><th>📐 Rule</th><th>🧠 AI</th></tr><tr><td>Decisions</td><td>Fixed rules</td><td>LLM judgment</td></tr><tr><td>Predictability</td><td>100%</td><td>Medium</td></tr><tr><td>Risk type</td><td>Rule failure</td><td>LLM error</td></tr><tr><td>Suggestion</td><td>Go live</td><td>Test first 24h</td></tr></table></div></div>`;
+}
+
+function renderAI(i){
+  const pairs=i.trading_pairs.map(p=>`<span class="coin">${p.replace('USDT','')}</span>`).join(' ');
+  const r=i.risk;
+  const payload={ai_model_id:i.ai_model_id,trading_pairs:i.trading_pairs,scan_interval_minutes:i.scan_interval_minutes,leverage:i.leverage,max_positions:i.max_positions,min_position_size:i.min_position_size,max_position_size_pct:i.max_position_size_pct,leverage_limit:i.leverage_limit,allowed_side:i.allowed_side,primary_timeframe:i.primary_timeframe,context_timeframe:i.context_timeframe,creation_mode:'vibe',builder_config:'{intent:{...},prompt_sections:[...]}'};
+  return `<div class="card"><div class="card-hdr"><div class="ico" style="background:linear-gradient(135deg,#7c3aed,#a855f7);">🧠</div><div><div class="t">New AI Agent</div><div class="s" style="color:#a855f7;">● Ready to create</div></div></div>
+  <div class="card-body">
+    <div class="bal"><span class="bl">💰 HL Balance:</span><span class="bv green">$${hlBalance.toLocaleString()}</span></div>
+    <div class="cfg">
+      <div><div class="l">Objective</div><div class="v">${objL[i.core_objective]}</div></div>
+      <div><div class="l">Assets</div><div class="v">${pairs}</div></div>
+      <div><div class="l">Direction</div><div class="v">${sideL[i.allowed_side]}</div></div>
+      <div><div class="l">Leverage</div><div class="v">${i.leverage}x (limit: ${i.leverage_limit}x)</div></div>
+      <div><div class="l">Scan</div><div class="v">${i.scan_interval_minutes}m</div></div>
+      <div><div class="l">Max Positions</div><div class="v">${i.max_positions}</div></div>
+      <div><div class="l">Min Size</div><div class="v">$${i.min_position_size}</div></div>
+      <div><div class="l">Max Size</div><div class="v">${i.max_position_size_pct}%</div></div>
+      <div><div class="l">Timeframe</div><div class="v">${i.primary_timeframe} / ${i.context_timeframe}</div></div>
+      <div><div class="l">AI Model</div><div class="v">${i.ai_model_name}</div></div>
+    </div>
+    <div class="risk"><div class="rt">🛡 Risk Controls <span style="font-weight:400;color:#666;">(TODO — Phase 3)</span></div>
+      <div class="rgrid">
+        <div class="ri"><div class="rl">Max Drawdown</div><div class="rv">${r.max_drawdown_pct}%</div></div>
+        <div class="ri"><div class="rl">Per-Trade Loss</div><div class="rv">${r.max_loss_per_trade_pct}%</div></div>
+        <div class="ri"><div class="rl">Daily Cap</div><div class="rv">${r.max_trades_per_day}</div></div>
+        <div class="ri"><div class="rl">Cooldown</div><div class="rv">${r.cooldown_after_loss_min}m</div></div>
+      </div>
+    </div>
+    <div class="warn">⚠️ AI Agent decisions are not fully predictable. We recommend Test Mode for 24h first.</div>
+    <div class="api-trace"><span class="method">POST</span> <span class="url">/v1/agents/traders/create</span> <span class="arrow">←</span> JWT passthrough via D0 proxy
+${JSON.stringify(payload,null,2)}</div>
+  </div>
+  <div class="card-acts">
+    <button class="bc" onclick="createAgent('live')">✅ Create</button>
+    <button class="bt" onclick="createAgent('test')">🧪 Test Mode</button>
+    <button class="be" onclick="editAgent()">✏️ Edit</button>
+    <button class="bx" onclick="cancelAgent()">❌</button>
+  </div></div>`;
+}
+
+function renderRule(i){
+  const grids=Math.floor((i.range_high-i.range_low)/i.grid_size);
+  return `<div class="card"><div class="card-hdr"><div class="ico" style="background:linear-gradient(135deg,#3b82f6,#60a5fa);">📐</div><div><div class="t">New Rule Agent</div><div class="s" style="color:#3b82f6;">● Ready to create</div></div></div>
+  <div class="card-body">
+    <div class="bal"><span class="bl">💰 HL Balance:</span><span class="bv green">$${hlBalance.toLocaleString()}</span></div>
+    <div class="cfg">
+      <div><div class="l">Strategy</div><div class="v">${stratL[i.strategy]||i.strategy}</div></div>
+      <div><div class="l">Asset</div><div class="v"><span class="coin">${i.asset}</span></div></div>
+      <div><div class="l">Range</div><div class="v">$${i.range_low.toLocaleString()} – $${i.range_high.toLocaleString()}</div></div>
+      <div><div class="l">Grid Size</div><div class="v">$${i.grid_size} (${grids} grids)</div></div>
+      <div><div class="l">Per Grid</div><div class="v">$${i.per_grid}</div></div>
+      <div><div class="l">Total Cap</div><div class="v">$${i.total_cap.toLocaleString()}</div></div>
+      <div><div class="l">Direction</div><div class="v">${sideL[i.direction]||'Both'}</div></div>
+    </div>
+    <div class="risk"><div class="rt">🛡 Risk Controls</div>
+      <div class="rgrid">
+        <div class="ri"><div class="rl">Stop Loss</div><div class="rv">$${i.risk.stop_loss.toLocaleString()}</div></div>
+        <div class="ri"><div class="rl">Take Profit</div><div class="rv">Auto per grid</div></div>
+      </div>
+    </div>
+    <div class="ok">✅ Rules execute with 100% mechanical precision. No AI judgment.</div>
+    <div class="api-trace"><span class="method">POST</span> <span class="url">/v1/agents/traders/create</span> <span class="arrow">←</span> JWT passthrough via D0 proxy
+{ strategy: "${i.strategy}", asset: "${i.asset}", range: [${i.range_low}, ${i.range_high}], grid_size: ${i.grid_size}, creation_mode: "vibe" }</div>
+  </div>
+  <div class="card-acts">
+    <button class="bc" onclick="createAgent('live')">✅ Create & Go Live</button>
+    <button class="be" onclick="editAgent()">✏️ Edit</button>
+    <button class="bx" onclick="cancelAgent()">❌</button>
+  </div></div>`;
+}
+
+function renderSuccess(isTest){
+  const id=Math.floor(Math.random()*9000)+1000;
+  if(isTest) return `<div class="result-card test-border"><div class="big">🧪</div><h3 style="color:#f59e0b;">Agent Created in Test Mode</h3><p>Agent ID: <span class="id">#${id}</span></p><p>Paper trading 24h — no real funds at risk.</p><p style="color:#555;">Reports at 1h and 24h. Visible in <b>donut-agents-frontend</b> dashboard.</p><div class="link" onclick="showTestReport()">📊 Simulate 24h Report</div></div>`;
+  return `<div class="result-card success-border"><div class="big">✅</div><h3 style="color:#22c55e;">Agent Created & Live</h3><p>Agent ID: <span class="id">#${id}</span></p><p>Trading from your HL wallet ($${hlBalance.toLocaleString()}).</p><p style="color:#555;">Visible in <b>donut-agents-frontend</b> dashboard. Reports at 1h / 24h / 7d.</p><div class="link" onclick="showReport()">📊 Simulate 1h Report</div></div>`;
+}
+
+function renderTestReport(){
+  return `<div class="rpt"><div class="rpt-hdr"><span style="font-size:16px;">🧪</span><div><div style="font-size:13px;font-weight:600;">Test Mode — 24h Report</div><div style="font-size:10.5px;color:#777;">Paper trading · No real funds used</div></div></div>
+  <div class="rpt-body">
+    <div class="rpt-grid">
+      <div class="rpt-s"><div class="sl">Trades</div><div class="sv">8</div></div>
+      <div class="rpt-s"><div class="sl">Win Rate</div><div class="sv green">62.5%</div></div>
+      <div class="rpt-s"><div class="sl">PnL</div><div class="sv green">+2.3%</div></div>
+      <div class="rpt-s"><div class="sl">Max DD</div><div class="sv yellow">-1.8%</div></div>
+    </div>
+    <div class="dec" style="margin-top:10px;"><div class="dh"><span class="da short">SHORT ETH</span><span class="dt">2h ago · 78%</span></div><div class="dr">4h 趋势下行，RSI 超买区回落，funding rate 0.03% 偏高。短线做空胜率较高。</div><div class="dm"><span>$150 (7.5%)</span><span>Entry: $3,245</span><span class="green">+1.2%</span></div></div>
+    <div class="dec"><div class="dh"><span class="da long">LONG BTC</span><span class="dt">5h ago · 82%</span></div><div class="dr">15m higher low 形成，4h MACD 金叉。资金费率转负，空头拥挤度高。</div><div class="dm"><span>$200 (10%)</span><span>Entry: $96,120</span><span class="green">+0.8%</span></div></div>
+    <div class="ok">✅ No anomalies detected. Decision quality looks reasonable.</div>
+    <div class="api-trace"><span class="method">GET</span> <span class="url">/v1/agents/traders/:id/decision-logs</span></div>
+  </div>
+  <div class="card-acts">
+    <button class="bc" onclick="addMsg('bot','✅ Switched to Live. Real trading starts now from your HL wallet. I\\'ll keep reporting.')">🚀 Go Live</button>
+    <button class="bs" onclick="addMsg('bot','Continuing Test Mode. Next report in 24h.')">🔄 Continue</button>
+    <button class="bx" onclick="addMsg('bot','Agent stopped.')">⏹ Stop</button>
+  </div></div>`;
+}
+
+function renderReport(){
+  return `<div class="rpt"><div class="rpt-hdr"><span style="font-size:16px;">📊</span><div><div style="font-size:13px;font-weight:600;">Live Agent — 1h Report</div><div style="font-size:10.5px;color:#777;">Real trading · HL wallet</div></div></div>
+  <div class="rpt-body">
+    <div class="rpt-grid">
+      <div class="rpt-s"><div class="sl">Trades</div><div class="sv">2</div></div>
+      <div class="rpt-s"><div class="sl">Win Rate</div><div class="sv green">100%</div></div>
+      <div class="rpt-s"><div class="sl">PnL</div><div class="sv green">+$18.50</div></div>
+      <div class="rpt-s"><div class="sl">Drawdown</div><div class="sv green">-0.3%</div></div>
+    </div>
+    <div style="margin-top:8px;font-size:11.5px;color:#666;">Next report in 23h. View full details on <b>donut-agents-frontend</b> dashboard.</div>
+    <div class="api-trace"><span class="method">GET</span> <span class="url">/v1/agents/traders/:id/detail</span></div>
+  </div></div>`;
+}
+
+// ─── Actions ───
+function selMode(m){
+  currentMode=m;
+  document.querySelectorAll('.mode-opt').forEach(e=>e.classList.remove('sel'));
+  event.currentTarget.classList.add('sel');
+  showTyping();
+  setTimeout(()=>{hideTyping();
+    if(m==='rule') addMsg('bot','📐 Rule Agent selected!\n\nDescribe your strategy:\n• "BTC 网格 90K-100K，每格 $500"\n• "ETH DCA，每跌 3% 买 $200"\n• "SOL 马丁格尔，起始 $50"');
+    else addMsg('bot','🧠 AI Agent selected!\n\nDescribe what you want:\n• "稳健的 BTC ETH 多空策略"\n• "Aggressive SOL long only, 10x"\n• "低波动，只做 BTC，3x 杠杆"');
+    state='awaiting';
+  },500);
+}
+
+function createAgent(mode){
+  showTyping();
+  setTimeout(()=>{hideTyping();addCard(renderSuccess(mode==='test'));state='running';},1000);
+}
+
+function editAgent(){
+  addMsg('bot','What to change? Assets, direction, leverage, scan interval, position limits, or risk controls.');
+  state='edit';
+}
+
+function cancelAgent(){
+  addMsg('bot','Cancelled. Let me know when you want to try again.');
+  state='idle';currentIntent=null;currentMode=null;
+}
+
+function showTestReport(){showTyping();setTimeout(()=>{hideTyping();addCard(renderTestReport());},700);}
+function showReport(){showTyping();setTimeout(()=>{hideTyping();addCard(renderReport());},700);}
+
+function handleEdit(t){
+  t=t.toLowerCase();
+  if(currentIntent.agent_type==='ai'){
+    const lm=t.match(/(\d+)\s*[x倍]/);if(lm){const l=parseInt(lm[1]);currentIntent.leverage=l;currentIntent.leverage_limit=l;}
+    ['BTC','ETH','SOL','BNB','DOGE','XRP','LINK','ADA'].forEach(c=>{if(t.includes(c.toLowerCase())&&!currentIntent.trading_pairs.includes(c+'USDT'))currentIntent.trading_pairs.push(c+'USDT');});
+    if(t.includes('只做多')||t.includes('long only'))currentIntent.allowed_side='long_only';
+    if(t.includes('只做空')||t.includes('short only'))currentIntent.allowed_side='short_only';
+    if(t.includes('多空')||t.includes('both'))currentIntent.allowed_side='both';
+    const dd=t.match(/回撤.*?(\d+)|drawdown.*?(\d+)/);if(dd)currentIntent.risk.max_drawdown_pct=parseInt(dd[1]||dd[2]);
+    const ls=t.match(/止损.*?(\d+)|loss.*?(\d+)/);if(ls)currentIntent.risk.max_loss_per_trade_pct=parseInt(ls[1]||ls[2]);
+    addCard(renderAI(currentIntent));
+  } else {
+    const rm=t.match(/(\d+)\s*[kK]?\s*[-–到]\s*(\d+)\s*[kK]?/);
+    if(rm){let lo=parseInt(rm[1]),hi=parseInt(rm[2]);if(lo<1000)lo*=1000;if(hi<1000)hi*=1000;currentIntent.range_low=lo;currentIntent.range_high=hi;}
+    const gm=t.match(/每格\s*\$?(\d+)|grid.*?(\d+)/);if(gm)currentIntent.grid_size=parseInt(gm[1]||gm[2]);
+    addCard(renderRule(currentIntent));
+  }
+  state='confirm';
+}
+
+// ─── Main ───
+function send(){
+  const text=inp.value.trim();if(!text)return;inp.value='';addMsg('user',text);
+
+  if(state==='edit'){showTyping();setTimeout(()=>{hideTyping();handleEdit(text);},700);return;}
+
+  if(state==='awaiting'){
+    showTyping();
+    setTimeout(()=>{hideTyping();
+      if(currentMode==='ai'){currentIntent=parseAI(text);addMsg('bot','Here\'s your AI Agent config:',false);setTimeout(()=>addCard(renderAI(currentIntent)),250);}
+      else{currentIntent=parseRule(text);addMsg('bot','Here\'s your Rule Agent config:',false);setTimeout(()=>addCard(renderRule(currentIntent)),250);}
+      state='confirm';
+    },1000);
+    return;
+  }
+
+  // Decision log query while running
+  if(state==='running'&&(text.includes('为什么')||text.includes('why')||text.includes('decision')||text.includes('决策'))){
+    showTyping();
+    setTimeout(()=>{hideTyping();
+      addCard(`<div class="card"><div class="card-hdr"><div class="ico" style="background:#1a1a2e;">📋</div><div><div class="t">Recent Decisions</div></div></div><div class="card-body">
+        <div class="dec"><div class="dh"><span class="da short">SHORT ETH</span><span class="dt">10m ago · 78%</span></div><div class="dr">4h 趋势下行，RSI 超买区回落，funding 0.03% 偏高。</div><div class="dm"><span>$150 (7.5%)</span><span>Entry: $3,245</span></div></div>
+        <div class="dec"><div class="dh"><span class="da long">LONG BTC</span><span class="dt">35m ago · 82%</span></div><div class="dr">15m higher low，4h MACD 金叉。资金费率转负。</div><div class="dm"><span>$200 (10%)</span><span>Entry: $96,120</span></div></div>
+        <div class="api-trace"><span class="method">GET</span> <span class="url">/v1/agents/traders/:id/decision-logs</span></div>
+      </div></div>`);
+    },800);
+    return;
+  }
+
+  // Fresh start
+  showTyping();
+  setTimeout(()=>{hideTyping();
+    if(text.length<8||text.match(/^(帮我赚钱|make money|随便|help)$/i)){
+      addMsg('bot',"Sure! First — what coins do you want to trade?\n\nExamples: BTC, ETH, SOL");
+      state='awaiting';currentMode='ai';return;
+    }
+    const det=detectMode(text);
+    if(det){
+      currentMode=det;
+      if(det==='ai'){currentIntent=parseAI(text);addMsg('bot','🧠 AI Agent — config:');setTimeout(()=>addCard(renderAI(currentIntent)),250);}
+      else{currentIntent=parseRule(text);addMsg('bot','📐 Rule Agent — config:');setTimeout(()=>addCard(renderRule(currentIntent)),250);}
+      state='confirm';
+    } else {
+      addMsg('bot',"Let's pick the right type:");
+      setTimeout(()=>addCard(renderMode()),250);
+      state='mode_select';
+    }
+  },1000);
+}
+
+function sendPreset(t){inp.value=t;send();}
+</script>
+</body>
+</html>
